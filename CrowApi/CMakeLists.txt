@@ -3,7 +3,7 @@
 #
 
 # Add source to this project's executable.
-add_executable (CrowApi "CrowApi.cpp" "CrowApi.h")
+add_executable (CrowApi "CrowApi.cpp" "CrowApi.h" "OfficeFlow.h" "OfficeFlow.cpp")
 
 find_package(Crow CONFIG REQUIRED)
 
