@@ -1,0 +1,5 @@
+*
+!CMakeLists.txt
+!vcpkg.json
+!CrowApi/
+!tests/

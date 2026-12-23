@@ -1,0 +1,17 @@
+services:
+  crowapi:
+    build: .
+    image: crowapi:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+      - "127.0.0.1:${SWAGGER_PORT:-8081}:8081"
+    environment:
+      # The address the browser uses, which Swagger UI sends its requests to.
+      CROWAPI_PUBLIC_URL: "http://localhost:${API_PORT:-8080}"
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - crowapi-data:/data
+
+volumes:
+  crowapi-data:
