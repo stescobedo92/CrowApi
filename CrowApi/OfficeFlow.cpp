@@ -1,49 +1,38 @@
 #include "OfficeFlow.h"
 
-crow::json::wvalue OfficeFlow::handleEntrance()
+#include "DateTime.h"
+
+Json OfficeFlow::handleEntrance()
 {
-	const std::string entry = "Entrada registrada en " + getCurrentTime();
-	saveToDeptFile(entry);
-	crow::json::wvalue response;
-	response["message"] = entry;
-	
-	return response;
+    return save("input", std::nullopt, "Entry registered at ");
 }
 
-crow::json::wvalue OfficeFlow::handleDeparture()
+Json OfficeFlow::handleDeparture()
 {
-	const std::string departure = "Salida registrada en " + getCurrentTime();
-	saveToDeptFile(departure);
-	crow::json::wvalue response;
-	response["message"] = departure;
-
-	return response;
+    return save("output", std::nullopt, "Exit registered at ");
 }
 
-crow::json::wvalue OfficeFlow::handleDepartment(const std::string& department)
+Json OfficeFlow::handleDepartment(const std::string& department)
 {
-	const std::string deptInfo = "Operación en el departamento: " + department + " registrada en " + getCurrentTime();
-	saveToDeptFile(deptInfo);
-	crow::json::wvalue response;
-	response["message"] = deptInfo;
-
-	return response;
+    return save("department", department, "Operation in department: " + department + " registered at ");
 }
 
-const std::string OfficeFlow::getCurrentTime()
+Json OfficeFlow::listActivity(const sql::Page& page)
 {
-	std::time_t currentTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-	std::stringstream ss;
-	ss << std::put_time(std::localtime(&currentTime), "%F %T");
-
-	return ss.str();
+    return database_.read([&](SQLite::Database& db) {
+        return sql::listPage(db, "SELECT id, kind, department, message, created_at FROM activity_log", {}, "id DESC", page);
+    });
 }
 
-void OfficeFlow::saveToDeptFile(const std::string& data)
+Json OfficeFlow::save(const std::string& kind, const std::optional<std::string>& department, const std::string& text)
 {
-	std::ofstream deptFile("depto.txt", std::ios::app);
-	if (deptFile.is_open()) {
-		deptFile << data << std::endl;
-		deptFile.close();
-	}
+    const std::string now = nowIso();
+    // These messages have always shown the time as "2026-12-23 08:01:12".
+    const std::string message = text + now.substr(0, 10) + " " + now.substr(11, 8);
+
+    database_.write([&](SQLite::Database& db) {
+        sql::insert(db, "INSERT INTO activity_log (kind, department, message, created_at) VALUES (?, ?, ?, ?)",
+            {kind, sql::orNull(department), message, now});
+    });
+    return {{"message", message}};
 }

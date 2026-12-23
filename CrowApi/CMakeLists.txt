@@ -1,14 +1,37 @@
 ﻿# CMakeList.txt : CMake project for CrowApi, include source and define
 # project specific logic here.
 #
+find_package (Crow CONFIG REQUIRED)
+find_package (nlohmann_json CONFIG REQUIRED)
+find_package (SQLiteCpp CONFIG REQUIRED)
+find_package (swaggercpp CONFIG REQUIRED)
 
-# Add source to this project's executable.
-add_executable (CrowApi "CrowApi.cpp" "CrowApi.h" "OfficeFlow.h" "OfficeFlow.cpp")
+# Everything except main(), so the tests can link against it.
+add_library (CrowApiCore STATIC
+  "ApiDocs.cpp" "ApiDocs.h"
+  "ApiError.cpp" "ApiError.h"
+  "BodyReader.cpp" "BodyReader.h"
+  "Config.cpp" "Config.h"
+  "Database.cpp" "Database.h"
+  "DateTime.cpp" "DateTime.h"
+  "InventoryService.cpp" "InventoryService.h"
+  "OfficeFlow.cpp" "OfficeFlow.h"
+  "ReportService.cpp" "ReportService.h"
+  "Routes.cpp" "Routes.h"
+  "Sql.cpp" "Sql.h"
+  "StaffService.cpp" "StaffService.h"
+)
 
-find_package(Crow CONFIG REQUIRED)
+target_include_directories (CrowApiCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
-if (CMAKE_VERSION VERSION_GREATER 3.12)
-  set_property(TARGET CrowApi PROPERTY CXX_STANDARD 20)
-endif()
+target_link_libraries (CrowApiCore PUBLIC
+  Crow::Crow
+  nlohmann_json::nlohmann_json
+  SQLiteCpp
+  swaggercpp::swaggercpp
+)
 
-target_link_libraries(CrowApi PRIVATE Crow::Crow)
+add_executable (CrowApi "CrowApi.cpp")
+target_link_libraries (CrowApi PRIVATE CrowApiCore)
+
+install (TARGETS CrowApi RUNTIME DESTINATION bin)

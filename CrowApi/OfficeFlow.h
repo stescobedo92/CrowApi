@@ -1,19 +1,25 @@
 #pragma once
-#include "crow.h"
-#include <string>
-#include <iostream>
-#include <fstream>
-#include <sstream>
-#include <string_view>
 
+#include <string>
+
+#include "Database.h"
+#include "Sql.h"
+
+// The original /input, /output and /department endpoints. They used to append to
+// depto.txt and now write to the activity_log table.
 class OfficeFlow
 {
 public:
-    crow::json::wvalue handleEntrance();
-    crow::json::wvalue handleDeparture();
-    crow::json::wvalue handleDepartment(const std::string&);
+    explicit OfficeFlow(Database& database) : database_(database) {}
+
+    Json handleEntrance();
+    Json handleDeparture();
+    Json handleDepartment(const std::string& department);
+
+    Json listActivity(const sql::Page& page);
 
 private:
-    const std::string getCurrentTime();
-    void saveToDeptFile(const std::string&);
+    Json save(const std::string& kind, const std::optional<std::string>& department, const std::string& text);
+
+    Database& database_;
 };

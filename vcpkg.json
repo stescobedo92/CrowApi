@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "crowapi",
+  "version": "1.0.0",
+  "description": "REST API to manage a department of a food company",
+  "builtin-baseline": "d3b6bd4f6f02689390053d2bbdd9ac47f35ecac0",
+  "dependencies": [
+    "crow",
+    "nlohmann-json",
+    "sqlitecpp",
+    "swaggercpp"
+  ],
+  "features": {
+    "tests": {
+      "description": "Build the GoogleTest tests",
+      "dependencies": [
+        "gtest"
+      ]
+    }
+  }
+}
