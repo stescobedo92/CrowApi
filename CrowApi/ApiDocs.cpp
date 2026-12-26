@@ -111,6 +111,7 @@ namespace
                 {{"details", arrayOf(object({{"field", text("name")}, {"message", text("is required")}}))}})}})},
             {"Pagination", object({{"limit", integer(50)}, {"offset", integer(0)}, {"total", integer(1)}})},
             {"Health", object({{"status", text("ok")}})},
+            {"LoginInput", object({{"username", text("docs-admin")}, {"password", text("docs admin password")}})},
             {"Message", object({{"message", text("Entry registered at 2026-12-23 08:01:12")}})},
 
             {"DepartmentInput", object(
@@ -453,6 +454,12 @@ swaggercpp::Document buildApiDocument(const std::string& serverUrl)
     authTag.name = "Authentication";
     document.tags.insert(document.tags.begin(), std::move(authTag));
     open(HttpMethod::post, "/api/v1/auth/login", "login", "Sign in");
+    {
+        swaggercpp::RequestBody body;
+        body.required = true;
+        body.content = jsonContent(schemaRef("LoginInput"));
+        document.paths["/api/v1/auth/login"].operations[HttpMethod::post].request_body = std::move(body);
+    }
     open(HttpMethod::post, "/api/v1/auth/mfa", "completeMfa", "Finish a sign-in that requires MFA");
     open(HttpMethod::post, "/api/v1/auth/refresh", "refresh", "Rotate the refresh token");
     add(document, {HttpMethod::post, "/api/v1/auth/password-reset", "Authentication", "completePasswordReset", "Set a new password with a reset token", 204, nullptr});

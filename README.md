@@ -73,11 +73,18 @@ Everything is set through environment variables.
 | `CROWAPI_OPEN_BROWSER` | `true` | `false` | Open Swagger UI on start |
 | `CROWAPI_DB_PATH` | `data/crowapi.db` | `/data/crowapi.db` | SQLite file, created if missing |
 | `CROWAPI_PUBLIC_URL` | `http://localhost:<port>` | same | Where Swagger UI sends its requests |
-| `CROWAPI_CORS_ORIGIN` | `*` | `*` | Origin allowed to call the API from a browser |
+| `CROWAPI_BIND` | `127.0.0.1` | `0.0.0.0` | Address the API listens on |
+| `CROWAPI_CORS_ORIGIN` | Swagger UI origins | same | Comma-separated browser origins. `*` is rejected |
+| `CROWAPI_BOOTSTRAP_USERNAME` | unset | unset | First admin, used only when the database has no users |
+| `CROWAPI_BOOTSTRAP_PASSWORD` | unset | unset | Password for that first admin |
 
 Dates and times use the time zone of the machine. In a container, set `TZ`, for example `TZ=America/Mexico_City`; it decides when a batch counts as expired.
 
-> **The API has no authentication.** Keep it on a trusted network, or put a reverse proxy that handles access in front of it.
+The API requires a bearer token on every business route. See the [user guide](docs/user-guide/README.md), the [security audit](docs/security/SECURITY_AUDIT.md), the [test report](docs/testing/TEST_REPORT.md), and the [performance report](docs/performance/PERFORMANCE_REPORT.md).
+
+On the first start, set `CROWAPI_BOOTSTRAP_USERNAME` and `CROWAPI_BOOTSTRAP_PASSWORD`. The bootstrap password must be at least 12 characters. The new admin must change that password before using the API.
+
+A version 1 database is backed up to `<database>.v1.bak` and migrated to schema version 2. Existing departments and other business rows are kept.
 
 ## How it works
 
@@ -122,7 +129,7 @@ The names in parentheses are optional query parameters. Lists, except reports, a
 
 ## Request and response examples
 
-These follow one another on an empty database. They use `curl` with the quoting of Bash; the bodies are the same from any client, including the *Try it out* button of Swagger UI.
+These follow one another on an empty database. They use `curl` with the quoting of Bash; the bodies are the same from any client, including the *Try it out* button of Swagger UI. Every call below except login also needs `Authorization: Bearer <access_token>`. Sign in first, as described in the user guide.
 
 ### Create a department
 
