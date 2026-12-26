@@ -21,6 +21,8 @@ public:
     {
         std::optional<std::int64_t> departmentId;
         std::optional<std::string> category;
+        std::optional<std::string> query;
+        std::string orderBy = "id";
     };
     Json listProducts(const ProductFilter& filter, const sql::Page& page);
     Json getProduct(std::int64_t id);
@@ -45,11 +47,11 @@ public:
     Json createQualityCheck(std::int64_t batchId, const Json& body);
 
     // Products whose usable stock is below their minimum.
-    Json lowStock(const std::optional<std::int64_t>& departmentId);
+    Json lowStock(const std::optional<std::int64_t>& departmentId, const sql::Page& page);
 
     // Batches with stock that expire within the given days, or already have.
     // Soonest first, which is the order they should be used in.
-    Json expiring(std::int64_t days, const std::optional<std::int64_t>& departmentId);
+    Json expiring(std::int64_t days, const std::optional<std::int64_t>& departmentId, const sql::Page& page);
 
 private:
     Database& database_;

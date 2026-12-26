@@ -27,7 +27,8 @@ namespace
     // SQLite has no boolean or array types, so these columns are converted by name.
     Json columnToJson(const SQLite::Column& column, const std::string& name)
     {
-        static const std::set<std::string> booleans = {"active", "expired", "label_ok", "packaging_ok"};
+        static const std::set<std::string> booleans = {
+            "active", "expired", "label_ok", "packaging_ok", "must_change_password", "mfa_enabled", "revoked"};
 
         if (column.isNull()) return nullptr;
         if (booleans.contains(name)) return column.getInt() != 0;
@@ -72,6 +73,13 @@ namespace sql
     {
         add(condition);
         values_.push_back(std::move(value));
+    }
+
+    void Filter::add(const std::string& condition, Value first, Value second)
+    {
+        add(condition);
+        values_.push_back(std::move(first));
+        values_.push_back(std::move(second));
     }
 
     int execute(SQLite::Database& db, const std::string& statement, const std::vector<Value>& values)

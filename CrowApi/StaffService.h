@@ -13,7 +13,7 @@ class StaffService
 public:
     explicit StaffService(Database& database) : database_(database) {}
 
-    Json listDepartments(const sql::Page& page);
+    Json listDepartments(const sql::Page& page, const std::optional<std::string>& query = {}, const std::string& orderBy = "id");
     Json getDepartment(std::int64_t id);
     Json createDepartment(const Json& body);
     Json updateDepartment(std::int64_t id, const Json& body);
@@ -23,6 +23,8 @@ public:
     {
         std::optional<std::int64_t> departmentId;
         std::optional<bool> active;
+        std::optional<std::string> query;
+        std::string orderBy = "id";
     };
     Json listEmployees(const EmployeeFilter& filter, const sql::Page& page);
     Json getEmployee(std::int64_t id);

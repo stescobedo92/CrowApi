@@ -34,6 +34,7 @@ public:
     bool booleanOr(const std::string& field, bool fallback);
 
     void addError(const std::string& field, const std::string& message);
+    void rejectUnknown(std::initializer_list<const char*> allowed);
     void throwIfInvalid() const;
 
 private:

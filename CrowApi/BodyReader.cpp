@@ -197,6 +197,17 @@ void BodyReader::addError(const std::string& field, const std::string& message)
     errors_.push_back({field, message});
 }
 
+void BodyReader::rejectUnknown(std::initializer_list<const char*> allowed)
+{
+    for (const auto& [name, value] : body_.items())
+    {
+        if (std::find(allowed.begin(), allowed.end(), name) == allowed.end())
+        {
+            addError(name, "is not a known field");
+        }
+    }
+}
+
 void BodyReader::throwIfInvalid() const
 {
     if (!errors_.empty()) throw ApiError::validation(errors_);

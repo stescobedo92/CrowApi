@@ -430,9 +430,52 @@ swaggercpp::Document buildApiDocument(const std::string& serverUrl)
         document.tags.push_back(std::move(tag));
     }
 
+    swaggercpp::SecurityScheme bearer;
+    bearer.type = "http";
+    bearer.scheme = "bearer";
+    bearer.description = "Access token from POST /api/v1/auth/login";
+    document.components.security_schemes.emplace("bearerAuth", std::move(bearer));
+    document.security.push_back({{"bearerAuth", {}}});
+    document.security_defined = true;
+
     document.components.schemas = buildSchemas();
     addStaff(document);
     addInventory(document);
     addOther(document);
+
+    const auto open = [&](HttpMethod method, const std::string& path, const std::string& id, const std::string& summary) {
+        add(document, {method, path, "Authentication", id, summary, 200, schemaRef("Health")});
+        auto& operation = document.paths[path].operations[method];
+        operation.security_defined = true;
+        operation.responses["200"].content.clear();
+    };
+    swaggercpp::Tag authTag;
+    authTag.name = "Authentication";
+    document.tags.insert(document.tags.begin(), std::move(authTag));
+    open(HttpMethod::post, "/api/v1/auth/login", "login", "Sign in");
+    open(HttpMethod::post, "/api/v1/auth/mfa", "completeMfa", "Finish a sign-in that requires MFA");
+    open(HttpMethod::post, "/api/v1/auth/refresh", "refresh", "Rotate the refresh token");
+    add(document, {HttpMethod::post, "/api/v1/auth/password-reset", "Authentication", "completePasswordReset", "Set a new password with a reset token", 204, nullptr});
+    document.paths["/api/v1/auth/password-reset"].operations[HttpMethod::post].security_defined = true;
+    add(document, {HttpMethod::post, "/api/v1/auth/logout", "Authentication", "logout", "Revoke the current session", 204, nullptr});
+    add(document, {HttpMethod::post, "/api/v1/auth/logout-all", "Authentication", "logoutAll", "Revoke every session", 204, nullptr});
+    add(document, {HttpMethod::get, "/api/v1/auth/me", "Authentication", "getMe", "Current account", 200, schemaRef("Health")});
+    add(document, {HttpMethod::post, "/api/v1/auth/password", "Authentication", "changePassword", "Change the password", 200, schemaRef("Health")});
+    add(document, {HttpMethod::get, "/api/v1/auth/sessions", "Authentication", "listSessions", "List active sessions", 200, schemaRef("Health")});
+    add(document, {HttpMethod::delete_, "/api/v1/auth/sessions/{id}", "Authentication", "revokeSession", "Revoke one session", 204, nullptr});
+    add(document, {HttpMethod::post, "/api/v1/auth/mfa/setup", "Authentication", "beginMfa", "Start MFA enrollment", 200, schemaRef("Health")});
+    add(document, {HttpMethod::post, "/api/v1/auth/mfa/confirm", "Authentication", "confirmMfa", "Confirm MFA enrollment", 200, schemaRef("Health")});
+    add(document, {HttpMethod::post, "/api/v1/auth/mfa/disable", "Authentication", "disableMfa", "Turn MFA off", 204, nullptr});
+    add(document, {HttpMethod::post, "/api/v1/auth/recovery-codes", "Authentication", "rotateRecoveryCodes", "Replace recovery codes", 200, schemaRef("Health")});
+    add(document, {HttpMethod::get, "/api/v1/users", "Users", "listUsers", "List accounts", 200, schemaRef("Health"), {400}, "", withPaging()});
+    add(document, {HttpMethod::post, "/api/v1/users", "Users", "createUser", "Create an account", 201, schemaRef("Health"), {400, 409}});
+    add(document, {HttpMethod::put, "/api/v1/users/{id}", "Users", "updateUser", "Change a role or deactivate an account", 200, schemaRef("Health"), {400, 404}});
+    add(document, {HttpMethod::post, "/api/v1/users/{id}/password-reset", "Users", "issuePasswordReset", "Issue a one-time reset token", 200, schemaRef("Health"), {404}});
+    add(document, {HttpMethod::get, "/api/v1/audit", "Users", "listAudit", "Read the audit log", 200, schemaRef("Health"), {400}, "", withPaging()});
+    swaggercpp::Tag usersTag;
+    usersTag.name = "Users";
+    document.tags.push_back(std::move(usersTag));
+
+    document.paths["/health"].operations[HttpMethod::get].security_defined = true;
     return document;
 }

@@ -6,6 +6,7 @@
   "builtin-baseline": "d3b6bd4f6f02689390053d2bbdd9ac47f35ecac0",
   "dependencies": [
     "crow",
+    "libsodium",
     "nlohmann-json",
     "sqlitecpp",
     "swaggercpp"

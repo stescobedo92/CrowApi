@@ -5,13 +5,16 @@ find_package (Crow CONFIG REQUIRED)
 find_package (nlohmann_json CONFIG REQUIRED)
 find_package (SQLiteCpp CONFIG REQUIRED)
 find_package (swaggercpp CONFIG REQUIRED)
+find_package (unofficial-sodium CONFIG REQUIRED)
 
 # Everything except main(), so the tests can link against it.
 add_library (CrowApiCore STATIC
   "ApiDocs.cpp" "ApiDocs.h"
   "ApiError.cpp" "ApiError.h"
   "BodyReader.cpp" "BodyReader.h"
+  "AuthService.cpp" "AuthService.h"
   "Config.cpp" "Config.h"
+  "Crypto.cpp" "Crypto.h"
   "Database.cpp" "Database.h"
   "DateTime.cpp" "DateTime.h"
   "InventoryService.cpp" "InventoryService.h"
@@ -29,6 +32,7 @@ target_link_libraries (CrowApiCore PUBLIC
   nlohmann_json::nlohmann_json
   SQLiteCpp
   swaggercpp::swaggercpp
+  unofficial-sodium::sodium
 )
 
 add_executable (CrowApi "CrowApi.cpp")

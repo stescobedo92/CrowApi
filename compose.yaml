@@ -9,6 +9,8 @@ services:
     environment:
       # The address the browser uses, which Swagger UI sends its requests to.
       CROWAPI_PUBLIC_URL: "http://localhost:${API_PORT:-8080}"
+      CROWAPI_BOOTSTRAP_USERNAME: "${CROWAPI_BOOTSTRAP_USERNAME:-}"
+      CROWAPI_BOOTSTRAP_PASSWORD: "${CROWAPI_BOOTSTRAP_PASSWORD:-}"
       TZ: "${TZ:-UTC}"
     volumes:
       - crowapi-data:/data

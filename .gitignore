@@ -362,5 +362,7 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
-# CrowApi local database
+# CrowApi local database, key file, and migration backups
 /data/
+*.key
+*.bak

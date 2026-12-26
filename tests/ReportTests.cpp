@@ -15,7 +15,7 @@ TEST_F(ReportTest, LowStockListsTheShortestProductsFirst)
     ASSERT_EQ(mine.size(), 2u);
     EXPECT_EQ(mine[0]["sku"], "NONE");
     EXPECT_EQ(mine[1]["sku"], "SHORT");
-    EXPECT_EQ(get("/api/v1/reports/low-stock").body["data"].size(), 3u);
+    EXPECT_EQ(get("/api/v1/reports/low-stock").body["pagination"]["total"], 3);
 }
 
 TEST_F(ReportTest, ExpiringListsTheSoonestBatchesFirst)

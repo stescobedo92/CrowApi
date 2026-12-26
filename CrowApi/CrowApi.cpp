@@ -6,7 +6,9 @@
 #include <swaggercpp/ui.hpp>
 
 #include "ApiDocs.h"
+#include "AuthService.h"
 #include "Config.h"
+#include "Crypto.h"
 #include "Database.h"
 #include "Routes.h"
 
@@ -14,17 +16,30 @@ namespace
 {
     int run()
     {
+        crypto::init();
         const Config config = Config::fromEnvironment();
 
         Database database(config.databasePath);
-        Services services(database);
+        const auto keyPath = config.databasePath == ":memory:" ? std::string() : config.databasePath + ".key";
+        AuthService auth(database, keyPath.empty() ? crypto::loadOrCreateKey("crowapi.key") : crypto::loadOrCreateKey(keyPath));
+        if (!auth.hasUsers())
+        {
+            if (config.bootstrapUsername.empty() || config.bootstrapPassword.empty())
+            {
+                throw std::runtime_error("No users exist. Set CROWAPI_BOOTSTRAP_USERNAME and CROWAPI_BOOTSTRAP_PASSWORD");
+            }
+            auth.bootstrap(config.bootstrapUsername, config.bootstrapPassword);
+        }
+
+        Services services(database, auth);
 
         App app;
-        app.get_middleware<crow::CORSHandler>().global().origin(config.corsOrigin);
+        auto& security = app.get_middleware<SecurityHeaders>();
+        security.maxBodyBytes = config.maxBodyBytes;
+        security.origins = config.corsOrigins;
         registerRoutes(app, services);
 
-        // Crow only logs a failed bind, so wait to know whether the port was free.
-        auto server = app.port(config.port).multithreaded().run_async();
+        auto server = app.bindaddr(config.bindAddress).port(config.port).multithreaded().run_async();
         while (!app.is_bound() && server.wait_for(std::chrono::milliseconds(20)) != std::future_status::ready)
         {
         }
@@ -41,7 +56,6 @@ namespace
         options.open_browser = config.openBrowser;
         options.title = "CrowApi";
 
-        // The API is still useful without its documentation, so this is not fatal.
         const auto docs = swaggercpp::SwaggerUiServer::start(buildApiDocument(config.publicUrl), options);
         for (const auto& issue : docs.issues()) std::cerr << "Swagger: " << issue.message << '\n';
 
@@ -49,7 +63,6 @@ namespace
         if (docs) std::cout << "Swagger: " << docs.value().ui_url() << '\n';
         std::cout << std::flush;
 
-        // Returns after Ctrl+C or SIGTERM.
         server.get();
         return 0;
     }

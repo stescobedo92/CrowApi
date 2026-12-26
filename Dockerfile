@@ -50,6 +50,7 @@ RUN apt-get update \
 COPY --from=build /build/CrowApi/CrowApi /usr/local/bin/CrowApi
 
 ENV CROWAPI_PORT=8080 \
+    CROWAPI_BIND=0.0.0.0 \
     CROWAPI_SWAGGER_PORT=8081 \
     CROWAPI_SWAGGER_HOST=0.0.0.0 \
     CROWAPI_OPEN_BROWSER=false \

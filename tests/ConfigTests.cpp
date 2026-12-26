@@ -27,6 +27,8 @@ TEST(ConfigTest, HasDefaults)
     EXPECT_TRUE(config.openBrowser);
     EXPECT_EQ(config.databasePath, "data/crowapi.db");
     EXPECT_EQ(config.publicUrl, "http://localhost:8080");
+    EXPECT_EQ(config.bindAddress, "127.0.0.1");
+    EXPECT_EQ(config.corsOrigins.front(), "http://127.0.0.1:8081");
 }
 
 TEST(ConfigTest, ReadsVariables)
@@ -53,4 +55,5 @@ TEST(ConfigTest, RejectsUnusableValues)
     }
     EXPECT_THROW(load({{"CROWAPI_OPEN_BROWSER", "maybe"}}), std::invalid_argument);
     EXPECT_THROW(load({{"CROWAPI_PORT", "8081"}}), std::invalid_argument);
+    EXPECT_THROW(load({{"CROWAPI_CORS_ORIGIN", "*"}}), std::invalid_argument);
 }

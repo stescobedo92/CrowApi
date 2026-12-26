@@ -29,6 +29,7 @@ namespace
     DepartmentInput readDepartment(const Json& body)
     {
         BodyReader reader(body);
+        reader.rejectUnknown({"name", "description"});
         DepartmentInput input{reader.text("name"), reader.optionalText("description")};
         reader.throwIfInvalid();
         return input;
@@ -46,6 +47,7 @@ namespace
     EmployeeInput readEmployee(SQLite::Database& db, const Json& body)
     {
         BodyReader reader(body);
+        reader.rejectUnknown({"department_id", "code", "full_name", "position", "active"});
         EmployeeInput input{
             reader.id("department_id"),
             reader.text("code", 30),
@@ -72,10 +74,12 @@ namespace
     }
 }
 
-Json StaffService::listDepartments(const sql::Page& page)
+Json StaffService::listDepartments(const sql::Page& page, const std::optional<std::string>& query, const std::string& orderBy)
 {
+    sql::Filter where;
+    if (query) where.add("name LIKE ? ESCAPE '\\'", *query + "%");
     return database_.read([&](SQLite::Database& db) {
-        return sql::listPage(db, kDepartment, {}, "id", page);
+        return sql::listPage(db, kDepartment, where, orderBy, page);
     });
 }
 
@@ -122,9 +126,10 @@ Json StaffService::listEmployees(const EmployeeFilter& filter, const sql::Page& 
     sql::Filter where;
     where.addIf("department_id = ?", filter.departmentId);
     if (filter.active) where.add(*filter.active ? "active = 1" : "active = 0");
+    if (filter.query) where.add("(full_name LIKE ? ESCAPE '\\' OR code LIKE ? ESCAPE '\\')", *filter.query + "%", *filter.query + "%");
 
     return database_.read([&](SQLite::Database& db) {
-        return sql::listPage(db, kEmployee, where, "id", page);
+        return sql::listPage(db, kEmployee, where, filter.orderBy, page);
     });
 }
 

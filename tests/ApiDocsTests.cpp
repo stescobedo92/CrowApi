@@ -79,6 +79,6 @@ TEST_F(ApiDocsRoutesTest, EveryDocumentedOperationHasARoute)
             ++operations;
         }
     }
-    // The number of CROW_ROUTE entries in Routes.cpp: a new route has to be documented too.
-    EXPECT_EQ(operations, 33);
+    // Every CROW_ROUTE entry in Routes.cpp has to be documented.
+    EXPECT_EQ(operations, 52);
 }

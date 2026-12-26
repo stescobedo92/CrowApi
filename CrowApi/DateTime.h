@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -9,3 +10,5 @@ std::string nowIso();
 
 // True for a real calendar date written as YYYY-MM-DD.
 bool isValidDate(std::string_view text);
+
+std::int64_t unixNow();

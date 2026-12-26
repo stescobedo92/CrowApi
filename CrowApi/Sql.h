@@ -35,6 +35,7 @@ namespace sql
     public:
         void add(const std::string& condition);
         void add(const std::string& condition, Value value);
+        void add(const std::string& condition, Value first, Value second);
 
         template <typename T>
         void addIf(const std::string& condition, const std::optional<T>& value)

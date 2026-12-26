@@ -20,7 +20,7 @@ namespace
         void TearDown() override { std::filesystem::remove_all(folder); }
 
         // One folder per test: ctest runs them in parallel processes.
-        std::filesystem::path folder = std::filesystem::temp_directory_path() /
+        std::filesystem::path folder = std::filesystem::current_path() /
             (std::string("crowapi-") + ::testing::UnitTest::GetInstance()->current_test_info()->name());
         std::string file = (folder / "nested" / "test.db").string();
     };

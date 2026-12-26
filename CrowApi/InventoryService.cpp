@@ -62,6 +62,7 @@ namespace
     ProductInput readProduct(SQLite::Database& db, const Json& body)
     {
         BodyReader reader(body);
+        reader.rejectUnknown({"department_id", "sku", "name", "category", "unit", "min_stock", "min_temperature_c", "max_temperature_c"});
         ProductInput input{
             reader.id("department_id"),
             reader.text("sku", 40),
@@ -105,9 +106,14 @@ Json InventoryService::listProducts(const ProductFilter& filter, const sql::Page
     sql::Filter where;
     where.addIf("department_id = ?", filter.departmentId);
     where.addIf("category = ? COLLATE NOCASE", filter.category);
+    if (filter.query)
+    {
+        const auto prefix = *filter.query + "%";
+        where.add("(name LIKE ? ESCAPE '\\' OR sku LIKE ? ESCAPE '\\')", prefix, prefix);
+    }
 
     return database_.read([&](SQLite::Database& db) {
-        return sql::listPage(db, kProduct, where, "id", page);
+        return sql::listPage(db, kProduct, where, filter.orderBy, page);
     });
 }
 
@@ -180,6 +186,7 @@ Json InventoryService::createBatch(const Json& body)
 {
     return database_.write([&](SQLite::Database& db) {
         BodyReader reader(body);
+        reader.rejectUnknown({"product_id", "lot_code", "quantity", "production_date", "expiration_date", "employee_id"});
         const auto productId = reader.id("product_id");
         const auto lotCode = reader.text("lot_code", 40);
         const auto quantity = reader.quantity("quantity");
@@ -219,6 +226,7 @@ Json InventoryService::createMovement(std::int64_t batchId, const Json& body)
         const auto batch = sql::getById(db, kBatch, "batch", batchId);
 
         BodyReader reader(body);
+        reader.rejectUnknown({"type", "quantity", "employee_id", "reason"});
         const auto type = reader.oneOf("type", {"in", "out", "waste"});
         const auto quantity = reader.quantity("quantity");
         const auto employeeId = reader.optionalId("employee_id");
@@ -269,6 +277,7 @@ Json InventoryService::createQualityCheck(std::int64_t batchId, const Json& body
         const auto product = sql::getById(db, kProduct, "product", batch["product_id"].get<std::int64_t>());
 
         BodyReader reader(body);
+        reader.rejectUnknown({"inspector_id", "temperature_c", "packaging_ok", "label_ok", "notes"});
         const auto inspectorId = reader.id("inspector_id");
         const auto temperature = reader.number("temperature_c");
         const auto packagingOk = reader.boolean("packaging_ok");
@@ -305,18 +314,18 @@ Json InventoryService::createQualityCheck(std::int64_t batchId, const Json& body
     });
 }
 
-Json InventoryService::lowStock(const std::optional<std::int64_t>& departmentId)
+Json InventoryService::lowStock(const std::optional<std::int64_t>& departmentId, const sql::Page& page)
 {
     sql::Filter where;
     where.add("available_stock < min_stock");
     where.addIf("department_id = ?", departmentId);
 
     return database_.read([&](SQLite::Database& db) {
-        return Json{{"data", sql::listAll(db, kProduct, where, "available_stock - min_stock")}};
+        return sql::listPage(db, kProduct, where, "available_stock - min_stock", page);
     });
 }
 
-Json InventoryService::expiring(std::int64_t days, const std::optional<std::int64_t>& departmentId)
+Json InventoryService::expiring(std::int64_t days, const std::optional<std::int64_t>& departmentId, const sql::Page& page)
 {
     const std::string select = R"sql(
         SELECT *, CAST(julianday(expiration_date) - julianday(date('now', 'localtime')) AS INTEGER) AS days_left
@@ -329,6 +338,6 @@ Json InventoryService::expiring(std::int64_t days, const std::optional<std::int6
     where.addIf("department_id = ?", departmentId);
 
     return database_.read([&](SQLite::Database& db) {
-        return Json{{"data", sql::listAll(db, select, where, "expiration_date, id")}};
+        return sql::listPage(db, select, where, "expiration_date, id", page);
     });
 }

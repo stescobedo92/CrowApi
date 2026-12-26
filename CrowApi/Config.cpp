@@ -38,10 +38,37 @@ Config Config::load(const Lookup& lookup)
     Config config;
     if (const auto value = read("CROWAPI_PORT")) config.port = parsePort("CROWAPI_PORT", *value);
     if (const auto value = read("CROWAPI_SWAGGER_PORT")) config.swaggerPort = parsePort("CROWAPI_SWAGGER_PORT", *value);
+    if (const auto value = read("CROWAPI_BIND")) config.bindAddress = *value;
     if (const auto value = read("CROWAPI_SWAGGER_HOST")) config.swaggerHost = *value;
     if (const auto value = read("CROWAPI_OPEN_BROWSER")) config.openBrowser = parseBool("CROWAPI_OPEN_BROWSER", *value);
     if (const auto value = read("CROWAPI_DB_PATH")) config.databasePath = *value;
-    if (const auto value = read("CROWAPI_CORS_ORIGIN")) config.corsOrigin = *value;
+    if (const auto value = read("CROWAPI_BOOTSTRAP_USERNAME")) config.bootstrapUsername = *value;
+    if (const auto value = read("CROWAPI_BOOTSTRAP_PASSWORD")) config.bootstrapPassword = *value;
+    if (const auto value = read("CROWAPI_CORS_ORIGIN"))
+    {
+        if (*value == "*") throw std::invalid_argument("CROWAPI_CORS_ORIGIN cannot be *");
+        config.corsOrigins.clear();
+        std::string current;
+        for (char ch : *value + ",")
+        {
+            if (ch == ',')
+            {
+                if (!current.empty()) config.corsOrigins.push_back(current);
+                current.clear();
+            }
+            else if (ch != ' ')
+            {
+                current.push_back(ch);
+            }
+        }
+        if (config.corsOrigins.empty()) throw std::invalid_argument("CROWAPI_CORS_ORIGIN must list at least one origin");
+    }
+    else
+    {
+        config.corsOrigins = {
+            "http://127.0.0.1:" + std::to_string(config.swaggerPort),
+            "http://localhost:" + std::to_string(config.swaggerPort)};
+    }
 
     config.publicUrl = read("CROWAPI_PUBLIC_URL").value_or("http://localhost:" + std::to_string(config.port));
 

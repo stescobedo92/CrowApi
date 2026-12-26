@@ -7,6 +7,8 @@
 
 #include <gtest/gtest.h>
 
+#include "AuthService.h"
+#include "Crypto.h"
 #include "Database.h"
 #include "DateTime.h"
 #include "Routes.h"
@@ -33,9 +35,19 @@ struct Reply
 class ApiTest : public ::testing::Test
 {
 protected:
-    ApiTest() : database(":memory:"), services(database)
+    ApiTest() : database(":memory:"), auth(database, std::vector<unsigned char>(32, 7)), services(database, auth)
     {
+        crypto::init();
+        auth.bootstrap("admin", "correct horse battery");
+        const auto login = auth.login({{"username", "admin"}, {"password", "correct horse battery"}}, "test");
+        // Bootstrap requires a password change. Tests use the account after that change.
+        const auto principal = auth.authenticate("Bearer " + login["access_token"].get<std::string>());
+        auth.changePassword(principal, {{"current_password", "correct horse battery"}, {"new_password", "correct horse battery 2"}}, "test");
+        const auto again = auth.login({{"username", "admin"}, {"password", "correct horse battery 2"}}, "test");
+        token = "Bearer " + again["access_token"].get<std::string>();
         app.loglevel(crow::LogLevel::Critical);
+        app.get_middleware<SecurityHeaders>().apiLimit = 100000;
+        app.get_middleware<SecurityHeaders>().authLimit = 100000;
         registerRoutes(app, services);
         app.validate();
     }
@@ -48,6 +60,7 @@ protected:
         request.url = url.substr(0, url.find('?'));
         request.url_params = crow::query_string(url);
         request.body = body;
+        if (!token.empty()) request.add_header("Authorization", token);
 
         crow::response response;
         app.handle_full(request, response);
@@ -133,8 +146,10 @@ protected:
     }
 
     Database database;
+    AuthService auth;
     Services services;
     App app;
+    std::string token;
 
 private:
     static std::int64_t idOf(const Reply& reply)

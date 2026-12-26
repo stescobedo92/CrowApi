@@ -3,6 +3,7 @@ include (GoogleTest)
 
 add_executable (CrowApiTests
   "ApiDocsTests.cpp"
+  "AuthTests.cpp"
   "ApiTest.h"
   "ConfigTests.cpp"
   "DatabaseTests.cpp"
